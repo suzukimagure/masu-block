@@ -1,7 +1,7 @@
 // マスブロック Service Worker
 // 方針：端末に負荷をかけない。静的ファイルはキャッシュから即返し、
 // ネットワークは「ページ本体の更新確認」と「裏での静かな更新」だけに使う。
-const CACHE = "masu-block-v1";
+const CACHE = "masu-block-v2";
 const ASSETS = [
   "./",
   "./index.html",
@@ -36,31 +36,27 @@ self.addEventListener("fetch", (e) => {
 
   // ページ本体：ネットワーク優先（更新をすぐ反映）、失敗時はキャッシュでオフライン起動
   if (req.mode === "navigate") {
-    e.respondWith(
-      fetch(req)
-        .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put("./index.html", copy));
-          return res;
-        })
-        .catch(() => caches.match("./index.html"))
-    );
+    const update = fetch(req).then((res) => {
+      if (!res.ok) return res;
+      return caches.open(CACHE)
+        .then((cache) => cache.put("./index.html", res.clone()))
+        .then(() => res);
+    });
+    // キャッシュ更新もイベントの完了対象に含め、途中で中断されないようにする。
+    e.waitUntil(update.then(() => undefined).catch(() => undefined));
+    e.respondWith(update.catch(() => caches.match("./index.html")));
     return;
   }
 
-  // 静的ファイル：キャッシュ優先で即返し、裏で1回だけ更新（stale-while-revalidate）
+  // 静的ファイル：キャッシュを先に返し、更新処理はイベント完了まで実行する。
+  const update = fetch(req).then((res) => {
+    if (!res.ok) return res;
+    return caches.open(CACHE)
+      .then((cache) => cache.put(req, res.clone()))
+      .then(() => res);
+  });
+  e.waitUntil(update.then(() => undefined).catch(() => undefined));
   e.respondWith(
-    caches.match(req).then((cached) => {
-      const network = fetch(req)
-        .then((res) => {
-          if (res.ok) {
-            const copy = res.clone();
-            caches.open(CACHE).then((c) => c.put(req, copy));
-          }
-          return res;
-        })
-        .catch(() => cached);
-      return cached || network;
-    })
+    caches.match(req).then((cached) => cached || update).catch(() => update)
   );
 });
