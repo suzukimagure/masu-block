@@ -2,8 +2,17 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>マスブロック — 8×8ブロックパズル</title>
+<meta name="description" content="8×8の盤面にピースを置いて列を消す、軽量ブロックパズル。ホーム画面に追加してオフラインでも遊べます。">
+<meta name="theme-color" content="#1d2733">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="マスブロック">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -34,6 +43,9 @@
   <div id="tray"></div>
 
   <p class="howto">下のピースをドラッグして盤面に置こう。縦か横の列がそろうと消えるよ。置ける場所がなくなったら終了。</p>
+
+  <button id="install" class="hidden" type="button">ホーム画面に追加</button>
+  <p id="install-hint" class="howto hidden">共有ボタン →「ホーム画面に追加」で、アプリのように遊べるよ。</p>
 </main>
 
 <footer>

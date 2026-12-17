@@ -178,35 +178,55 @@ function startDrag(e, index, sourceEl) {
 
   const pieceW = piece.shape.cols * cell + (piece.shape.cols - 1) * gap;
   const pieceH = piece.shape.rows * cell + (piece.shape.rows - 1) * gap;
+  const { rect, padding } = boardGeometry(); // ドラッグ中は盤面位置が変わらないので1回だけ測る
   let target = null; // {row, col} 置ける場合のみ
+  let lastKey = "";  // プレビューを描き直すのは狙いのマスが変わったときだけ
+  let rafId = 0;
+  let pending = null;
 
-  function move(ev) {
-    // 指の少し上にピースが出るようにする
+  function applyMove(ev) {
+    // 指の少し上にピースが出るようにする。移動は transform のみ（再レイアウトなし）
     const left = ev.clientX - pieceW / 2;
     const top = ev.clientY - pieceH - 36;
-    ghost.style.left = left + "px";
-    ghost.style.top = top + "px";
+    ghost.style.transform = `translate3d(${left}px, ${top}px, 0)`;
 
-    const { rect, padding } = boardGeometry();
     const col = Math.round((left - (rect.left + padding)) / (cell + gap));
     const row = Math.round((top - (rect.top + padding)) / (cell + gap));
-    target = showPreview(piece.shape, piece.color, row, col) ? { row, col } : null;
+    const key = row + "," + col;
+    if (key !== lastKey) {
+      lastKey = key;
+      target = showPreview(piece.shape, piece.color, row, col) ? { row, col } : null;
+    }
+  }
+
+  function move(ev) {
+    // pointermove は画面の描画タイミングに合わせて間引く（端末負荷対策）
+    pending = ev;
+    if (!rafId) {
+      rafId = requestAnimationFrame(() => {
+        rafId = 0;
+        if (pending) applyMove(pending);
+        pending = null;
+      });
+    }
   }
 
   function up() {
     document.removeEventListener("pointermove", move);
     document.removeEventListener("pointerup", up);
     document.removeEventListener("pointercancel", up);
+    if (rafId) cancelAnimationFrame(rafId);
+    if (pending) applyMove(pending); // 最後の位置を取りこぼさない
     ghost.remove();
     sourceEl.classList.remove("dragging-source");
     clearPreview();
     if (target) placePiece(index, target.row, target.col);
   }
 
-  document.addEventListener("pointermove", move);
+  document.addEventListener("pointermove", move, { passive: true });
   document.addEventListener("pointerup", up);
   document.addEventListener("pointercancel", up);
-  move(e);
+  applyMove(e);
 }
 
 function placePiece(index, row, col) {
@@ -268,3 +288,43 @@ function afterPlacement() {
 
 document.getElementById("restart").addEventListener("click", newGame);
 newGame();
+
+// ---- PWA（ホーム画面追加・オフライン）----
+// 登録は読み込み完了後に回し、ゲーム開始を邪魔しない
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  });
+}
+
+// インストール案内：Android/Chrome はボタン、iOS Safari は手順テキスト
+(function setupInstall() {
+  const btn = document.getElementById("install");
+  const hint = document.getElementById("install-hint");
+  const standalone =
+    window.matchMedia("(display-mode: standalone)").matches ||
+    window.navigator.standalone === true;
+  if (standalone) return; // 既にアプリとして起動中
+
+  let deferred = null;
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    deferred = e;
+    btn.classList.remove("hidden");
+  });
+  btn.addEventListener("click", async () => {
+    if (!deferred) return;
+    deferred.prompt();
+    await deferred.userChoice;
+    deferred = null;
+    btn.classList.add("hidden");
+  });
+  window.addEventListener("appinstalled", () => {
+    btn.classList.add("hidden");
+    hint.classList.add("hidden");
+  });
+
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const isSafari = /safari/i.test(navigator.userAgent) && !/crios|fxios|edgios/i.test(navigator.userAgent);
+  if (isIOS && isSafari) hint.classList.remove("hidden");
+})();
