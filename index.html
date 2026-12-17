@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>マスブロック — 8×8ブロックパズル</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>マスブロック</h1>
+  <div class="scores">
+    <div class="score-box">
+      <span class="label">スコア</span>
+      <span id="score">0</span>
+    </div>
+    <div class="score-box">
+      <span class="label">ベスト</span>
+      <span id="best">0</span>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div id="board-wrap">
+    <div id="board"></div>
+    <div id="gameover" class="hidden">
+      <p class="gameover-title">ゲームオーバー</p>
+      <p>スコア：<span id="final-score">0</span></p>
+      <button id="restart">もう一度遊ぶ</button>
+    </div>
+  </div>
+
+  <div id="tray"></div>
+
+  <p class="howto">下のピースをドラッグして盤面に置こう。縦か横の列がそろうと消えるよ。置ける場所がなくなったら終了。</p>
+</main>
+
+<footer>
+  <p>マスブロック — ブラウザで遊べる8×8ブロックパズル</p>
+</footer>
+
+<script src="script.js"></script>
+</body>
+</html>
